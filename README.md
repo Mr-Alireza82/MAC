@@ -3,7 +3,14 @@
 > One gateway for the DES-based MAC algorithms that payment systems use: ANSI X9.9 (wholesale), ANSI X9.19 (retail) and Triple DES CBC-MAC. What they have in common, where they differ, how padding, truncation and verification work, and a Java 17 library that calculates them in two ways — the standard way and the paper way.
 
 > [!NOTE]
-> **Prerequisites:** this article builds on [DES and Triple DES](https://github.com/Mr-Alireza82/DES) (especially its part on CBC and padding), which builds on [XOR](https://github.com/Mr-Alireza82/XOR) and [Base Conversion](https://github.com/Mr-Alireza82/Base-Conversion). For a step-by-step walk through the Retail MAC alone, with its full mathematics, read [ANSI X9.19 — Retail MAC Algorithm](https://github.com/Mr-Alireza82/ANSI-X9.19-Retail-MAC-Algorithm).
+> **Prerequisites:** this article builds on [DES and Triple DES](https://github.com/Mr-Alireza82/DES) (especially its part on CBC and padding), which builds on [XOR](https://github.com/Mr-Alireza82/XOR) and [Base Conversion](https://github.com/Mr-Alireza82/Base-Conversion).
+
+This page is the **gateway**: what the MAC algorithms share, how they differ, and how to use the library. Each algorithm with its full mathematics and worked examples has its own article:
+
+| Algorithm article | What it covers |
+|---|---|
+| 🏦 [ANSI X9.9 — Wholesale MAC](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md) | The plain DES CBC-MAC step by step, the official FIPS 113 example, why it is broken (key search and forgery) |
+| 🔐 [ANSI X9.19 — Retail MAC](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md) | The ISO 8583 MAC step by step: padding, chaining, the final $E_{K_1}(D_{K_2}(\cdot))$ step, implementation rules |
 
 ---
 
@@ -12,14 +19,53 @@
 1. [Why a MAC — in One Minute](#1-why-a-mac--in-one-minute)
 2. [One Family: CBC-MAC](#2-one-family-cbc-mac)
 3. [The Three Algorithms](#3-the-three-algorithms)
+   - [3.1. ANSI X9.9 — Wholesale MAC](#31-ansi-x99--wholesale-mac)
+   - [3.2. ANSI X9.19 — Retail MAC](#32-ansi-x919--retail-mac)
+   - [3.3. Triple DES CBC-MAC](#33-triple-des-cbc-mac)
 4. [One Message, Three MACs](#4-one-message-three-macs)
 5. [Padding](#5-padding)
 6. [Truncation](#6-truncation)
 7. [Verification](#7-verification)
 8. [MACs in ISO 8583](#8-macs-in-iso-8583)
 9. [Using the Library](#9-using-the-library)
+   - [9.1. Classes](#91-classes)
+   - [9.2. Example](#92-example)
+   - [9.3. Rules](#93-rules)
+   - [9.4. How It Is Tested](#94-how-it-is-tested)
 10. [Cheat Sheet](#10-cheat-sheet)
 11. [Conclusion](#11-conclusion)
+
+<details>
+<summary>▶ Chapters of the algorithm articles</summary>
+
+**[🏦 ANSI X9.9 — Wholesale MAC](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md)**
+
+1. [Introduction — Wholesale and Retail](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#1-introduction--wholesale-and-retail)
+2. [What Is ANSI X9.9?](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#2-what-is-ansi-x99)
+3. [Terminology and Key](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#3-terminology-and-key)
+4. [ANSI X9.9 — Step by Step](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#4-ansi-x99--step-by-step)
+5. [Complete Mathematical Representation](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#5-complete-mathematical-representation)
+6. [The Official Example — FIPS PUB 113](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#6-the-official-example--fips-pub-113)
+7. [Why X9.9 Is No Longer Safe](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#7-why-x99-is-no-longer-safe)
+8. [From X9.9 to X9.19](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#8-from-x99-to-x919)
+9. [Calculating It in Java](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#9-calculating-it-in-java)
+10. [Conclusion](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md#10-conclusion)
+
+**[🔐 ANSI X9.19 — Retail MAC](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md)**
+
+1. [Introduction — Why Do We Need a MAC?](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#1-introduction--why-do-we-need-a-mac)
+2. [What Is ANSI X9.19 Retail MAC?](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#2-what-is-ansi-x919-retail-mac)
+3. [Terminology and Notation](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#3-terminology-and-notation)
+4. [Understanding the Cryptographic Components](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#4-understanding-the-cryptographic-components)
+5. [Key Structure](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#5-key-structure)
+6. [ANSI X9.19 — Detailed Mathematical Explanation](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#6-ansi-x919--detailed-mathematical-explanation)
+7. [Complete Mathematical Representation](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#7-complete-mathematical-representation)
+8. [Complete Numerical Example — From Message to MAC](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#8-complete-numerical-example--from-message-to-mac)
+9. [Important Implementation Considerations](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#9-important-implementation-considerations)
+10. [Calculating It in Java](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#10-calculating-it-in-java)
+11. [Conclusion](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#11-conclusion)
+
+</details>
 
 ---
 
@@ -67,7 +113,21 @@ Every $H_i$ depends on all blocks before it, so $H_n$ is a fingerprint of the wh
 | `ANSI_X9_19_RETAIL` | ANSI X9.19, ISO/IEC 9797-1 MAC algorithm 3 | DES with $K_1$ | $MAC = E_{K_1}(D_{K_2}(H_n))$ | 16 bytes $K_1 \parallel K_2$ | The common ISO 8583 MAC |
 | `TRIPLE_DES_CBC_MAC` | ISO/IEC 9797-1 MAC algorithm 1 | Triple DES on every block | none: $MAC = H_n$ | 16 or 24 bytes | Used where every step must be TDES |
 
-**Why the Retail MAC exists.** "Wholesale" (bank-to-bank) links could afford Triple DES hardware on every block; "retail" terminals in the 1980s–90s could not. X9.19 runs cheap single DES along the whole chain and spends Triple DES strength only once, on the last block: $E_{K_1}(D_{K_2}(\cdot))$ applied to $H_n$ is the last two thirds of a Triple DES encryption. The result is much stronger than X9.9 for the price of two extra DES operations.
+### 3.1. ANSI X9.9 — Wholesale MAC
+
+The first and simplest: the DES CBC chain under one 8-byte key, and the MAC **is** the last chaining value, $MAC = H_n$. Published in 1982 for bank-to-bank ("wholesale") messages and as FIPS PUB 113 in 1985; withdrawn in 1999. Its 56-bit key can be searched, and because the MAC is $H_n$, a valid MAC can even be forged for a longer message without the key.
+
+📖 **Full article:** [ANSI X9.9 — Wholesale MAC](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md) — step by step, the official FIPS 113 example (`F1D30F68`), and the forgery worked out.
+
+### 3.2. ANSI X9.19 — Retail MAC
+
+The same single-DES chain under $K_1$, plus one final step with a second key: $MAC = E_{K_1}(D_{K_2}(H_n))$. "Wholesale" links could afford Triple DES hardware on every block; "retail" terminals in the 1980s–90s could not. X9.19 runs cheap single DES along the whole chain and spends Triple DES strength only once, on the last block: $E_{K_1}(D_{K_2}(\cdot))$ applied to $H_n$ is the last two thirds of a Triple DES encryption. The result is much stronger than X9.9 for the price of two extra DES operations, and it is still the usual MAC of ISO 8583 hosts.
+
+📖 **Full article:** [ANSI X9.19 — Retail MAC](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md) — padding, chaining and the final step with every intermediate value, the full mathematics, and the implementation rules.
+
+### 3.3. Triple DES CBC-MAC
+
+The chain itself runs Triple DES on **every** block, and the MAC is $H_n$. It costs three DES operations per block instead of one, which is no problem for modern hardware; it is used where a specification requires Triple DES throughout. Being a plain CBC-MAC, it shares X9.9's rule that messages must have a fixed or otherwise unambiguous length. It is the same construction as X9.9 with a stronger block cipher, so it has no separate article: [§4](#4-one-message-three-macs) shows it next to the other two.
 
 > [!TIP]
 > With $K_1 = K_2$, the final step cancels out ($E_{K_1}(D_{K_1}(H_n)) = H_n$) and X9.19 equals X9.9. The same holds for Triple DES CBC-MAC with a key $K_1 K_1$. That is how a retail system can still talk to a single-DES partner — and why both keys must be different in practice.
@@ -88,7 +148,7 @@ Every $H_i$ depends on all blocks before it, so $H_n$ is a fingerprint of the wh
 | $D_{K_2}(H_2)$ | — | `5686442BF278651D` | — |
 | **MAC** | **`775332C133888CD3`** | **`89FA1AAA2C6E27ED`** | **`9CC743127A0A7C8D`** |
 
-The X9.9 and X9.19 chains are identical — both use single DES with $K_1$ — and the X9.19 column is exactly the worked example of the [Retail MAC article](https://github.com/Mr-Alireza82/ANSI-X9.19-Retail-MAC-Algorithm). Only the final step makes them differ.
+The X9.9 and X9.19 chains are identical — both use single DES with $K_1$ — and the X9.19 column is exactly the worked example of the [Retail MAC article](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md#8-complete-numerical-example--from-message-to-mac). Only the final step makes them differ.
 
 **Tamper test.** Change the amount `123` to `923`: the X9.19 MAC becomes `0CE034A8148456D0` — nothing in common with `89FA1AAA2C6E27ED`.
 
@@ -152,6 +212,8 @@ Two systems calculating "the same MAC" but over a different byte string — an A
 
 Package `io.github.mralireza82.mac`, pure Java 17. It depends on [DES](https://github.com/Mr-Alireza82/DES) (which brings [XOR](https://github.com/Mr-Alireza82/XOR) and [Base Conversion](https://github.com/Mr-Alireza82/Base-Conversion)).
 
+### 9.1. Classes
+
 | Class | Use it for |
 |---|---|
 | `Mac` | The gateway, the standard way: `Mac.of(algorithm, padding)`, then `calculate` / `verify`. Use this one in real code. |
@@ -159,6 +221,8 @@ Package `io.github.mralireza82.mac`, pure Java 17. It depends on [DES](https://g
 | `MacAlgorithm` | `ANSI_X9_9_WHOLESALE`, `ANSI_X9_19_RETAIL`, `TRIPLE_DES_CBC_MAC` |
 | `Padding` (from DES) | `NONE`, `ISO_9797_1_METHOD_1`, `ISO_9797_1_METHOD_2`, `PKCS7` |
 | `MacSteps` | The blocks, each $M_i \oplus H_{i-1}$, each $H_i$, the X9.19 final decryption, and the MAC |
+
+### 9.2. Example
 
 ```java
 byte[] key     = ByteEncoding.fromHex("0123456789ABCDEFFEDCBA9876543210");
@@ -178,14 +242,16 @@ steps.finalDecrypt();   // Optional["5686442BF278651D"]
 steps.mac();            // "89FA1AAA2C6E27ED"
 ```
 
-**Rules:**
+### 9.3. Rules
 
 - Keys: X9.9 8 bytes, X9.19 16 bytes, Triple DES CBC-MAC 16 or 24 bytes. Anything else throws `IllegalArgumentException`.
 - The IV is always eight zero bytes, as the MAC standards require; it is not a parameter.
 - MAC length 4 to 8 bytes, leftmost bytes kept.
 - Inputs are never changed; `Mac` and `SimpleMac` are immutable and thread-safe.
 
-**How it is tested:** the Retail MAC article's example (every intermediate value), the FIPS PUB 113 / ANSI X9.9 example (`7654321 Now is the time for ` under `0123456789ABCDEF` gives `F1D30F68`), the $K_1 = K_2$ equivalences of [§3](#3-the-three-algorithms), truncation and tamper checks, and both ways compared on random keys and messages for every algorithm and padding.
+### 9.4. How It Is Tested
+
+**How it is tested:** every value of the algorithm articles — the Retail MAC example with each intermediate value, the FIPS PUB 113 / ANSI X9.9 example (`7654321 Now is the time for ` under `0123456789ABCDEF` gives `F1D30F68`) with its whole chain, and the X9.9 forgery that fails against X9.19 — plus the $K_1 = K_2$ equivalences of [§3](#3-the-three-algorithms), truncation and tamper checks, and both ways compared on random keys and messages for every algorithm and padding.
 
 **Run it yourself:** the code is in [`src/main/java`](src/main/java/io/github/mralireza82/mac) and the tests in [`src/test/java`](src/test/java/io/github/mralireza82/mac). With Java 17 or newer installed:
 
@@ -247,7 +313,8 @@ dependencies {
 
 **Related articles:**
 
-- [ANSI X9.19 — Retail MAC Algorithm](https://github.com/Mr-Alireza82/ANSI-X9.19-Retail-MAC-Algorithm) *(the Retail MAC step by step)*
+- [ANSI X9.9 — Wholesale MAC Algorithm](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.9-wholesale.md) *(the wholesale MAC step by step)*
+- [ANSI X9.19 — Retail MAC Algorithm](https://github.com/Mr-Alireza82/MAC/blob/main/docs/ansi-x9.19-retail.md) *(the Retail MAC step by step)*
 - [DES and Triple DES — Data Encryption Standard](https://github.com/Mr-Alireza82/DES)
 - [XOR — Exclusive OR](https://github.com/Mr-Alireza82/XOR)
 - [Base Conversion — Bits, Bytes and the Four Number Bases](https://github.com/Mr-Alireza82/Base-Conversion)

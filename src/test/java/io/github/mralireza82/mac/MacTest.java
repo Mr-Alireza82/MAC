@@ -56,6 +56,29 @@ class MacTest {
         byte[] text = "7654321 Now is the time for ".getBytes(StandardCharsets.US_ASCII);
         assertEquals("F1D30F68", toHex(Mac.of(MacAlgorithm.ANSI_X9_9_WHOLESALE, Padding.ISO_9797_1_METHOD_1)
                 .calculate(K1, text, 4)));
+
+        MacSteps steps = SimpleMac.of(MacAlgorithm.ANSI_X9_9_WHOLESALE, Padding.ISO_9797_1_METHOD_1)
+                .calculateWithSteps(K1, text);
+        assertEquals(List.of("3736353433323120", "4E6F772069732074", "68652074696D6520", "666F722000000000"),
+                steps.blocks());
+        assertEquals(List.of("3736353433323120", "6F946E16FAD24C5C", "04231F78DE7B1F4F", "F3019AB1E889D91E"),
+                steps.mixed());
+        assertEquals(List.of("21FB193693A16C28", "6C463F0CB7167A6F", "956EE891E889D91E", "F1D30F6849312CA4"),
+                steps.chaining());
+    }
+
+    @Test
+    void wholesaleForgeryFromTheX99Article() {
+        // Known: the X9.9 MAC T of one block M1. Forged: M1 || (M1 xor T) has the same MAC T.
+        byte[] m1 = fromHex("5041594D454E5431");
+        Mac wholesale = Mac.of(MacAlgorithm.ANSI_X9_9_WHOLESALE, Padding.NONE);
+        assertEquals("355227E11D967D54", toHex(wholesale.calculate(K1, m1)));
+        assertTrue(wholesale.verify(K1, fromHex("5041594D454E543165137EAC58D82965"), fromHex("355227E11D967D54")));
+
+        // The same trick against X9.19 fails: the sent MAC is not the last chaining value.
+        Mac retail = Mac.of(MacAlgorithm.ANSI_X9_19_RETAIL, Padding.NONE);
+        assertEquals("818CC978EC2BCBD2", toHex(retail.calculate(K1_K2, m1)));
+        assertEquals("AD6D1BD1073559C4", toHex(retail.calculate(K1_K2, fromHex("5041594D454E5431D1CD9035A9659FE3"))));
     }
 
     @Test
